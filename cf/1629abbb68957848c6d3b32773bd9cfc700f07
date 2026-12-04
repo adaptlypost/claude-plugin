@@ -1,0 +1,25 @@
+.claude-plugin/marketplace.json
+  s_c7e962feea49ac::t_9d293e75f79a2d 9,16
+.claude-plugin/plugin.json
+  s_c7e962feea49ac::t_7895fe3096d32f 4
+README.md
+  s_c7e962feea49ac::t_2fb3ef44be4321 49-50,62,98,243
+skills/adaptlypost/SKILL.md
+  s_c7e962feea49ac::t_14fc736f1e6af8 5,27,221,226-229,349-353
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf1629abbb68957848c6d3b32773bd9cfc700f07",
+  "prompts": {},
+  "sessions": {
+    "s_c7e962feea49ac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc5364cb-443b-4876-80fe-d0af4ab89f76",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
