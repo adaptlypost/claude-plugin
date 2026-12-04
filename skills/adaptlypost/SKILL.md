@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, connect links, removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, mentions, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review", "invite sam".
 metadata:
-  last-updated: "2026-12-01"
+  last-updated: "2026-12-04"
 ---
 
 # AdaptlyPost
@@ -24,7 +24,7 @@ If more than 30 days have passed since `last-updated`, tell the user the skill m
 | Pinterest boards | `list_pinterest_boards`, or `boardName` when the user named the board |
 | YouTube playlists | `list_youtube_playlists` |
 | WordPress categories | `list_wordpress_categories` |
-| Labels | `list_labels`, `set_post_labels` |
+| Labels | `list_labels`, `create_label`, `set_post_labels` |
 | Media | `upload_media`, `get_upload_urls`, `open_upload_widget` |
 | Check before posting | `validate_post`, `validate_bulk_posts` |
 | Write | `create_post`, `update_post`, `bulk_schedule_posts` |
@@ -218,11 +218,15 @@ If the user already approved a new post word for word, you can call `create_post
   label on image, video and carousel Pins, and `pinterestConfigs.aiGeneratedPerson` adds the
   `SYNTHETIC_PERFORMER` disclosure for a Pin that shows a person generated with AI; `threadsConfigs.aiGenerated` shows Threads' "AI info" label on
   text, image, video and carousel posts (on a carousel the label covers the whole post; thread replies do
-  not carry it). `threadsConfigs` items are `{ connectionId, aiGenerated? }`, and `connectionId` must match
+  not carry it). `threadsConfigs` items are `{ connectionId, aiGenerated?, topicTag? }`, and `connectionId` must match
   an entry in `threadsConnectionIds`. Set an `aiGenerated` flag only when the user says the content is
   AI-generated; never infer it. Omit it or send `false` for
   no label. `get_post` and `list_posts` show `twitterAiGenerated`, `pinterestAiGenerated` and
   `threadsAiGenerated` on a platform whose copy carries the label.
+- **Threads topic**: `threadsConfigs.topicTag` is the topic of the Threads post, sent to Threads as
+  `topic_tag`. Unlike a hashtag in the text, the word stays out of the post text. 1-50 characters, no
+  periods (.) or ampersands (&). One topic per post; thread replies don't carry it. When the user gives a
+  Threads post a topic, use `topicTag` instead of adding a hashtag. `get_post` shows it as `threadsTopicTag`.
 - **Instagram trial reels**: `instagramConfigs.trialGraduation` (`MANUAL` or `SS_PERFORMANCE`) works only for
   a single video posted as a reel or feed video, on an account Instagram has enabled for trial reels.
 - **LinkedIn documents** (PDF, PPT, PPTX, DOC, DOCX): `contentType: DOCUMENT`, exactly one file in
@@ -342,8 +346,11 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   `create_post`, `validate_post` or `update_post`. On `update_post` the list replaces every label, `[]`
   removes them all and leaving it out keeps them. To change the labels of a post `update_post` refuses, a
   published one for example, call `set_post_labels` with the post id and the full list of label ids; it works
-  in any status and changes nothing on the network. Labels are created in the AdaptlyPost app; an id that is
-  not a label of the workspace fails with 400.
+  in any status and changes nothing on the network. An id that is not a label of the workspace fails with 400.
+  When the user names a label that `list_labels` doesn't have, create it with `create_label` (`name` 1-40
+  characters, `color` a hex `#RRGGBB`) and use the returned `id`. Names are unique per workspace: a 409 means
+  the label exists, so take its id from `list_labels`. Up to 100 labels; renaming and deleting them happen in
+  the AdaptlyPost app.
 - **Move** a scheduled post with `update_post` and a new `scheduledAt`. Moving it more than a minute into
   the past fails; use `publish_draft` with `publishNow: true` to publish now. On a draft, a new
   `scheduledAt` only changes its planned date; the post stays a draft until `publish_draft`.
