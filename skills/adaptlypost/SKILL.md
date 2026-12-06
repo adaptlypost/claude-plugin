@@ -1,8 +1,8 @@
 ---
 name: adaptlypost
-description: Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram and WordPress accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, connect links, removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, publish now, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, mentions, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review", "invite sam".
+description: Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-04"
+  last-updated: "2026-12-06"
 ---
 
 # AdaptlyPost
@@ -18,17 +18,20 @@ If more than 30 days have passed since `last-updated`, tell the user the skill m
 |-----|-------|
 | Pick a workspace | `list_workspaces` |
 | What this sign-in may do | `get_me`, or `can` in `list_workspaces` |
-| Find accounts | `list_accounts` |
-| Manage accounts | `check_account` (Facebook pages), `remove_account`, `create_connect_link`, `revoke_connect_link` |
+| Find accounts | `list_accounts` (manual channels included) |
+| Manage accounts | `check_account` (Facebook pages), `remove_account`, `preview_account_move`, `move_account`, `create_connect_link`, `revoke_connect_link` |
 | Reel music | `search_instagram_audio` |
 | Pinterest boards | `list_pinterest_boards`, or `boardName` when the user named the board |
+| Reddit subreddits | `list_reddit_subreddits` |
 | YouTube playlists | `list_youtube_playlists` |
 | WordPress categories | `list_wordpress_categories` |
 | Labels | `list_labels`, `create_label`, `set_post_labels` |
 | Media | `upload_media`, `get_upload_urls`, `open_upload_widget` |
 | Check before posting | `validate_post`, `validate_bulk_posts` |
 | Write | `create_post`, `update_post`, `bulk_schedule_posts` |
+| Posting queues | `list_posting_queues`, then `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts` |
 | Go live | `publish_draft`, `retry_failed_platforms` |
+| Posted by hand | `mark_manual_post_posted` |
 | Take back | `unschedule_post`, `delete_post` |
 | Check | `get_post`, `list_posts`, `list_post_results` |
 | Recurring posts | `create_post` with `recurrence`, then `list_recurring_posts`, `get_recurring_post`, `pause_recurring_post`, `resume_recurring_post`, `delete_recurring_post` |
@@ -94,7 +97,9 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 1. **Accounts.** Call `list_accounts` once per workspace per session. Posts take account ids, never
    usernames. The simplest form is `accountIds`, which works out each account's platform. Otherwise
    Facebook pages go in `pageIds` and every other network has its own `<platform>ConnectionIds` array
-   (`linkedinConnectionIds`, `tumblrConnectionIds`, `telegramConnectionIds`, `wordpressConnectionIds`, and so on).
+   (`linkedinConnectionIds`, `tumblrConnectionIds`, `telegramConnectionIds`, `wordpressConnectionIds`,
+   `redditConnectionIds`, and so on). A `MANUAL` account is a manual channel, a place the user posts to by
+   hand such as a Substack; see Posted by hand below.
    Skip accounts whose `status` is `unauthorized` and tell the user to reconnect them in the app.
 2. **Draft.** Keep to each network's length in characters: X 280, Bluesky 300, Threads 500, Mastodon 500,
    Pinterest 500, Google Business Profile 1,500, Instagram 2,200, TikTok 2,200 (4,000 on a photo post), LinkedIn 3,000, Telegram 4,096,
@@ -111,13 +116,14 @@ Every call acts as the signed-in member, with the role they hold in that workspa
 4. **Go live.** `publish_draft` with a future `scheduledAt` schedules for that time. Without `scheduledAt`,
    a draft whose planned date is still in the future is scheduled for that date, and any other draft
    (undated, or its planned date already past) publishes now. `publishNow: true` publishes now even when
-   the draft has a planned date; sending it with `scheduledAt` fails with 400. Tell the user which one will
+   the draft has a planned date; sending it with `scheduledAt` or `queueId` fails with 400. `queueId` puts
+   the draft in a posting queue instead (see Posting queues below). Tell the user which one will
    happen before you call it. Content published now reaches the networks within moments and cannot be
    recalled.
 5. **Verify.** Publishing is asynchronous. Call `list_post_results` and report each network separately
    until no row is PENDING or PUBLISHING. One network can fail while the others succeed. A TikTok row with
    `tiktokDraftFallback: true` went to the TikTok inbox as a draft because of TikTok's daily cap; tell the
-   user to finish it in the TikTok app.
+   user to finish it in the TikTok app. An `AWAITING_MANUAL` row waits for the user to post it by hand.
 6. **Fix failures.** Read each `errorMessage` first. Call `retry_failed_platforms` only after the cause is
    fixed (a reconnected account, replaced media); a platform-side restriction fails again.
 
@@ -150,6 +156,11 @@ If the user already approved a new post word for word, you can call `create_post
   `revoke_invitation`, show what will go (the workspace and what it holds, the member and the workspaces
   they lose, the invited email) and wait for a yes. Confirm the email, workspaces and roles before
   `send_invitation`.
+- **Confirm account moves.** Call `preview_account_move` first, then show the account, the target workspace
+  (by name) and how many draft and scheduled posts move or split, and call `move_account` only after a yes.
+  Both need an organization owner or admin; a 403 `permission_denied` means an organization admin has to do it.
+- **Mark a manual post posted only when the user says it is live.** Never call `mark_manual_post_posted` on
+  your own; ask for the live link to pass as `postUrl`.
 - **Confirm `remove_account`** naming the account. It takes the account off every pending and recurring
   post, and bringing it back means connecting it again.
 - **RSS feeds post with nobody watching.** Confirm the feed, the accounts, `postMode` and the text before
@@ -184,6 +195,16 @@ If the user already approved a new post word for word, you can call `create_post
   the user which playlist to use unless they named it, and pass its `id` as `youtubeConfigs.playlistId`. A
   playlist belongs to one channel, so list the playlists of each channel you post to. A 400 from
   `list_youtube_playlists` usually means the user has to reconnect the YouTube account in the app.
+- **Reddit** accounts go in `redditConnectionIds`, and each one needs a `redditConfigs` entry
+  `{ connectionId, subreddit, title, flairId?, link?, nsfw? }`. Call `list_reddit_subreddits` with the Reddit
+  account's id, ask the user which subreddit to post in unless they named one, and pass its `name` (no
+  `r/`) with a `title` of up to 300 characters; the post text becomes the body. When the subreddit has
+  `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`, or Reddit refuses the post. Pick
+  a subreddit whose `allowImages`, `allowVideos` or `allowGalleries` fits the media. A post that is not a
+  draft without a subreddit or title fails with 400 `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`,
+  and a `link` to a private address with 400 `REDDIT_LINK_NOT_PUBLIC`; fix the config and send it again.
+  Text up to 30,000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or
+  WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics.
 - **Instagram, TikTok and YouTube** need media. Instagram and Facebook take `postType` `FEED`, `REEL` or
   `STORY` in `instagramConfigs` and `facebookConfigs`; `REEL` needs a video and `STORY` an image, video or
   carousel (each item becomes its own story). `shareToStory: true` on a `FEED` or `REEL` post also posts
@@ -212,7 +233,8 @@ If the user already approved a new post word for word, you can call `create_post
   `youtubeConfigs.aiGenerated` shows YouTube's "Altered or synthetic content" label;
   `tiktokConfigs.aiGenerated` labels TikTok videos; `facebookConfigs.aiGenerated` shows Facebook's "AI info"
   label on every `VIDEO` post, whatever its `postType` (Facebook publishes every video as a reel, and a video
-  story carries the label too), and photos, carousels and text posts are refused with 400.
+  story carries the label too), and on `IMAGE` and `CAROUSEL` posts that are not stories; text posts and
+  photo stories are refused with 400.
   `twitterConfigs.aiGenerated` sets `made_with_ai` on the X post, and X labels it;
   `pinterestConfigs.aiGenerated` sends Pinterest the `AI_MODIFIED` disclosure, which shows an "AI modified"
   label on image, video and carousel Pins, and `pinterestConfigs.aiGeneratedPerson` adds the
@@ -271,10 +293,10 @@ If the user already approved a new post word for word, you can call `create_post
   `ORDER`, `SHOP`, `LEARN_MORE`, `SIGN_UP`, `CALL`) with `callToActionUrl` for all but `CALL`. Offers can
   add `offerCouponCode`, `offerRedeemUrl` and `offerTerms`.
 - **X links**: links in X text are broken on purpose (`example.com` becomes `example. com`) because X
-  charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable only on AppSumo
-  lifetime deals, for 20 credits instead of 2; any other plan gets a 400. Don't set it unless asked.
+  charges far more for posts with links. `twitterKeepLinks: true` keeps them clickable on any plan, and each
+  X post or reply that keeps a link costs 20 credits. Don't set it unless asked.
 - **Carousels** use `contentType: CAROUSEL` with 2 or more media URLs: up to 4 on Bluesky and Mastodon,
-  5 on Pinterest, 10 on Instagram, Facebook, Threads and Telegram, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
+  5 on Pinterest, 10 on Instagram, Facebook, Threads, Telegram and Reddit, 20 on X, LinkedIn and WordPress, 30 on Tumblr and 35 on
   TikTok. Only Instagram
   and Threads mix images and videos. Give a network with a lower limit its own items with
   `platformMedia` (below).
@@ -287,14 +309,16 @@ Each of these is a list with one entry per platform, and works on `create_post`,
 `bulk_schedule_posts` item. On `update_post`, sending the list replaces every entry; leaving it out keeps
 the stored ones.
 
-- **First comments** (`firstComments: [{ platform, text, delayMinutes? }]`) go up under the post from the same account
+- **First comments** (`firstComments: [{ platform, text, delayMinutes?, mediaUrls? }]`) go up under the post from the same account
   within about a minute of it publishing (about two minutes on YouTube). LinkedIn (1,250 characters), X (280),
   Threads (500), Bluesky (300), Mastodon (500), YouTube (10,000), Facebook (8,000) and Instagram (2,200) only,
   not on stories or private or made-for-kids YouTube videos. `delayMinutes` (an integer from 0 to 10080, 7 days)
   is how many minutes after the platform publishes to post the comment, and the comment then goes out within
   about a minute of that time. Omitted or 0 means no delay. Once the post is published the delay cannot be
-  changed; deleting the post cancels a comment that has not gone out yet. A Facebook Page or Instagram account
-  connected before first comments came to them needs one reconnect. A failed comment never fails the post:
+  changed; deleting the post cancels a comment that has not gone out yet. `mediaUrls` attaches images from
+  `upload_media`: up to 4 on X, Threads, Bluesky and Mastodon, 1 on Facebook and LinkedIn; Instagram and
+  YouTube comments take text only. A Facebook Page or Instagram account connected before first comments came
+  to them, or a Threads account connected before 2026-11-28, needs one reconnect. A failed comment never fails the post:
   read `firstCommentStatus` and `firstCommentError` in `get_post`, where `firstCommentDelayMinutes` echoes the
   delay and `firstCommentDueAt`, set once the platform publishes, says when a `PENDING` comment is due. It goes
   out within about a minute of that time.
@@ -302,7 +326,8 @@ the stored ones.
   Threads, Bluesky and Mastodon, up to 25 replies, each within that network's post length. `mediaUrls` gives
   each reply up to 4 JPEG, PNG, GIF or WEBP images from `upload_media`, one list per reply in `texts` order
   (`[]` for a reply without images); a reply with images may leave its text empty. A network cannot have
-  both a thread and a first comment. A failed thread never fails the post: read `threadStatus` and
+  both a thread and a first comment. A Threads account connected before 2026-11-28 needs one reconnect
+  before its replies go out. A failed thread never fails the post: read `threadStatus` and
   `threadError` in `get_post`.
 - **Thumbnail per network** (`platformThumbnails: [{ platform, thumbnailUrl?, thumbnailTimestampMs? }]`)
   for video posts. YouTube, Facebook, Instagram, LinkedIn, Pinterest and Telegram take an image or a frame
@@ -366,13 +391,28 @@ Platform names are uppercase: `INSTAGRAM`, `TIKTOK`, `YOUTUBE`, `TWITTER` (X), `
   (have the user reconnect the channel first if it was disconnected).
 - **Bulk**: `bulk_schedule_posts` takes up to 100 posts that share the same platforms, accounts and
   configs; an item can carry its own `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`,
-  `youtubeConfigs`, `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `googleBusinessConfigs`, `tumblrConfigs` or `wordpressConfigs` to replace the shared
+  `youtubeConfigs`, `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs` or `redditConfigs` to replace the shared
   ones, plus its own `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and
   `platformAspectRatios`. `twitterKeepLinks`, `linkedinConfigs` and `labelIds` are not available in bulk; add labels to those
   posts afterwards with `update_post`.
   Run `validate_bulk_posts` with the same input first and fix every item it flags. It has no draft mode,
   so show the whole batch as a table (time, network, text, media) and get one explicit "yes" first. Read
   every result row; one bad item fails alone.
+- **Posting queues** are sets of weekly posting times the user sets up in the app. When the user says to
+  add a post to their queue or the next free slot, call `list_posting_queues`, match the queue by name and
+  pass its `id` as `queueId` on `create_post`, `publish_draft` or `bulk_schedule_posts`, with no
+  `scheduledAt`; the post takes the queue's next free time for its accounts. `queuePosition: FIRST` puts it
+  at the front and moves the queued posts one time later; `NEXT_FREE` is the default. In bulk, items may
+  leave out `scheduledAt` when the batch has `queueId`. Errors: `posting_queue_not_found` (404, pick a queue
+  from the list), `posting_queue_has_no_slots` (400, the user adds times in the app), `posting_queue_full`
+  (400, free a time or use another queue), `posting_queue_busy` (409, retry).
+- **Posted by hand**: `manualChannelIds` plans a post for manual channels (`MANUAL` accounts from
+  `list_accounts`, also accepted in `accountIds`), and `publishManuallyAccountIds` marks connected accounts
+  of the post that the user posts to by hand. AdaptlyPost publishes nothing for them: at the post time the
+  row turns `AWAITING_MANUAL`, the user gets a reminder and webhooks subscribed to `post.manual_due` receive
+  the post. Once the user says it is live, call `mark_manual_post_posted` with the post id, the row's
+  `platformId` from `list_post_results` and the live link as `postUrl`. On `update_post` both lists are read
+  only when `platforms` is sent.
 - **Find posts** with `list_posts` (filter by `statuses`, `platforms`, `labelIds`, `startDate`, `endDate`; page with
   `offset` while `hasMore` is true). Use `get_post` for one full record.
 
@@ -433,6 +473,11 @@ signed-in member to be an organization owner or admin; otherwise they fail with 
   role no higher than their own. `list_invitations` and `revoke_invitation` cover the invitations that
   include the workspace the call acts in.
 
+- **Move an account** to another workspace of the organization with `move_account`, after
+  `preview_account_move` and a yes (see Safety rules). It takes its analytics, inbox, drafts and scheduled
+  posts along; a post shared with accounts that stay is split. Recurring posts and RSS feeds keep running
+  without it. A 409 `workspace_connection_limit_reached` means the target workspace has no free connection.
+
 ## Times
 
 Ask the user's timezone once per session unless they already gave it. Convert every requested time to an
@@ -466,7 +511,7 @@ Instagram, Bluesky, Mastodon) and Google Business Profile reviews. TikTok and X 
 Read [references/analytics.md](references/analytics.md) before answering performance questions. Analytics
 cover posts published inside the window and refresh every few hours. Facebook, Instagram, Threads, TikTok,
 Pinterest, Bluesky, YouTube, X, LinkedIn and Google Business Profile report numbers; Mastodon, Telegram,
-Tumblr and WordPress report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
+Tumblr, WordPress and Reddit report nothing. Say which window your numbers cover. `list_post_results` is publishing status, not performance.
 
 ## Output style
 
