@@ -2,7 +2,7 @@
 name: adaptlypost
 description: Draft, schedule, publish and review social media posts on the Instagram, TikTok, YouTube, X, LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit accounts connected to the user's AdaptlyPost workspaces, and read their analytics, with the AdaptlyPost MCP tools. Also covers the inbox (comments, mentions, DMs and Google reviews), RSS feeds, posting queues, manual posts, connect links, moving and removing accounts, webhooks, workspaces, members and invitations. Use it WHENEVER the user wants to write or schedule a post, bulk schedule, set up a recurring post, attach media, check whether a post went out, retry a failed network, move or cancel a scheduled post, write or rewrite a caption with AI, asks how posts are doing, wants to see or answer comments, DMs or reviews, or wants to add a workspace, invite or remove a teammate. Trigger it for short asks too, like "post this", "schedule it for Tuesday 9am", "reply to that review".
 metadata:
-  last-updated: "2026-12-09"
+  last-updated: "2026-12-10"
 ---
 
 # AdaptlyPost
@@ -264,6 +264,15 @@ If the user already approved a new post word for word, you can call `create_post
 - **Facebook text backgrounds**: `facebookConfigs.textFormatPresetId` (for example `106018623298955`, solid
   purple) on a `TEXT` post with no media and at most 130 characters. If Facebook refuses it, the post goes
   out as plain text.
+- **Facebook and LinkedIn link cards**: `facebookConfigs.link` and `linkedinConfigs.link` take the URL a
+  link card opens (http or https, max 2048, UTM parameters kept) on a `TEXT` post with no media. The caption
+  goes out as written, with no URL in it, and the network builds the card from the page's Open Graph image,
+  title and description. Without `link`, the first URL in the text becomes the card. On Facebook it wins
+  over `textFormatPresetId`; on LinkedIn it is ignored with `reshareOf`. A `link` on a post with media fails
+  with 400 `LINK_CARD_TEXT_ONLY` (drop the link or the media), a private or internal address with 400
+  `LINK_CARD_NOT_PUBLIC`. If the network refuses the card, or LinkedIn finds no preview, the post goes out
+  as plain text with the URL after the caption. `get_post` shows it as `facebookLink` or `linkedinLink`.
+  The LinkedIn one is not available in bulk.
 - **Facebook link carousels**: `facebookConfigs.imageLayout: CAROUSEL` with 2 to 5 images, `postType`
   `FEED` and one `carouselCards` entry (`link`, optional `title` and `description`) per image. Facebook
   shows the card text only for links to a website the Page owns. `GRID` is the plain photo grid.
