@@ -1,6 +1,6 @@
 # AdaptlyPost plugin for Claude Code
 
-Draft, schedule, publish and measure posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit, all 15 platforms AdaptlyPost supports, answer comments, mentions, direct messages and Google reviews, and set up workspaces, members and invitations, from Claude Code.
+Draft, schedule, publish and measure posts on Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat, all 16 platforms AdaptlyPost supports, answer comments, mentions, direct messages and Google reviews, and set up workspaces, members and invitations, from Claude Code.
 
 ## What this repo is
 
@@ -47,6 +47,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 - "Repeat our weekly tips post every Monday at 10am."
 - "Label this post Acme, then show me every scheduled post with the Acme label."
 - "Post this to r/SideProject on Reddit with the title 'We shipped dark mode' and the Showcase flair."
+- "Post this video to Snapchat Spotlight, and put the launch photo on our Snapchat story for a week."
 - "Add these three posts to my Weekday mornings queue, and put the launch post first."
 - "Plan this for our Substack on Friday; I'll post it myself. Here's the link now that it's live, mark it done."
 - "Create a blue label called Spring launch and put it on my drafts for next week."
@@ -62,7 +63,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 ## Tools
 
-95 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress and Reddit have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+95 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -95,7 +96,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 | Tool | What it does | Changes data |
 | --- | --- | --- |
-| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits, titles and flairs, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
+| `create_post` | Create a post: publish immediately, schedule, or save as draft (a draft can carry a planned date). Takes first comments with images, per-platform thumbnails, image shapes and media, Instagram and Facebook story sharing, Instagram collaborators, user tags, AI labels and Reel audio, Facebook text backgrounds and link carousels, LinkedIn reshares, X quotes of the account's own posts, threads of replies with images, Tumblr tags, WordPress titles, categories, tags and draft or pending-review status, Reddit subreddits, titles and flairs, Snapchat stories and Spotlights, the YouTube audio language, Google Business Profile events and offers, a posting queue's next free time, and manual channels or accounts you post to by hand | Yes |
 | `validate_post` | Dry-run `create_post` with the same input: every problem, per account, without creating anything | No |
 | `get_post` | Get full details of a single post by ID | No |
 | `list_posts` | List posts with filters by status, platform, label, date range | No |
@@ -237,7 +238,7 @@ No. Run `/mcp`, pick `adaptlypost` and sign in with the email you use on Adaptly
 Every tool that creates, schedules, publishes or deletes is marked as a write, so clients that confirm writes ask first. For a hard limit, use a Contributor role: it can only save drafts.
 
 **Which platforms can I post to?**
-Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress and Reddit.
+Instagram, TikTok, YouTube, X (Twitter), LinkedIn, Facebook, Pinterest, Threads, Bluesky, Mastodon, Google Business Profile, Tumblr, Telegram, WordPress, Reddit and Snapchat.
 
 **Can it answer comments and messages?**
 Yes. The inbox tools read and answer comments on Facebook, Instagram, Threads, YouTube, Bluesky, Mastodon and LinkedIn, mentions on Facebook, Instagram, Threads, Bluesky and Mastodon, direct messages on Facebook, Instagram, Bluesky and Mastodon, and Google Business Profile reviews. They can also hide, like and delete comments where the platform allows it. Webhooks can send `comment.created`, `comment.replied`, `mention.created`, `message.received` and `review.created` when you list them in `events`.
@@ -256,6 +257,9 @@ Give that platform its own media with `platformMedia`, such as a shorter cut for
 
 **How do I post to Reddit?**
 Connect the Reddit account in AdaptlyPost, then ask for the post. `list_reddit_subreddits` lists the subreddits the account can post in, the media each one allows and its flairs. Every Reddit post needs a subreddit and a title, and a subreddit that requires a flair needs one. Reddit has no first comments, threads or analytics.
+
+**How do I post to Snapchat?**
+Connect the Snapchat account in AdaptlyPost. AdaptlyPost connects it through bundle.social, so Snapchat asks you to approve bundle.social when you sign in. Posts go to your Snapchat Public Profile, the only kind AdaptlyPost can post to. A post is one photo (JPEG or PNG) or one video (MP4, 5 seconds to 5 minutes). It goes up as a Public Story for one day unless you ask for two days, three days or a week, and a story carries no text. A video can go to Spotlight instead, with the post text, up to 160 characters, as its description; Snapchat reviews a Spotlight before it goes live. Snapchat has no first comments, threads or analytics.
 
 **Can it plan posts for places AdaptlyPost can't post to, such as Substack?**
 Yes. Add a manual channel in the AdaptlyPost app and it shows up in `list_accounts`. A post planned for it, or for a connected account you mark as "post it myself", waits as `AWAITING_MANUAL` at its time and AdaptlyPost reminds you. Once you post it, `mark_manual_post_posted` marks it published with its link.
