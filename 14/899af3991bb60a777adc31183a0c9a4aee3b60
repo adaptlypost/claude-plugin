@@ -1,0 +1,21 @@
+skills/adaptlypost/SKILL.md
+  s_e9c1641e69752c::t_a46e960a6aaf8c 5,95,124-125,407-409,456-458,553-556
+skills/adaptlypost/references/recurring.md
+  s_e9c1641e69752c::t_5606355c078803 38-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "14899af3991bb60a777adc31183a0c9a4aee3b60",
+  "prompts": {},
+  "sessions": {
+    "s_e9c1641e69752c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "911172bc-7f4b-473c-8e15-43ec5744d4d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Taras Shynkarenko <contact@tarasshynkarenko.com>"
+    }
+  }
+}
