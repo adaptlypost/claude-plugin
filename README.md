@@ -65,7 +65,7 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 
 ## Tools
 
-96 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
+98 tools. Analytics cover Facebook, Instagram, Threads, TikTok, Pinterest, Bluesky, LinkedIn, YouTube, X and Google Business Profile. Google Business Profile reports location impressions only, with no per-post numbers. Mastodon, Telegram, Tumblr, WordPress, Reddit and Snapchat have no analytics. Connecting an account imports its posts from the last 180 days. The upload box also calls `get_upload_ticket` once per file; that tool is hidden from the model.
 
 ### Workspaces and accounts
 
@@ -134,6 +134,8 @@ An operation outside the role answers 403 with `code: permission_denied`. The sk
 | `list_reddit_subreddits` | List the subreddits a Reddit account can post to, with the media each allows and its flairs; pass a `name` as `redditConfigs[].subreddit` and a flair `id` as `flairId` | No |
 | `list_youtube_playlists` | List the playlists of a YouTube channel, private and unlisted ones included; pass a playlist `id` as `youtubeConfigs[].playlistId` | No |
 | `list_wordpress_categories` | List the categories of a WordPress site; pass their `id`s as `wordpressConfigs[].categoryIds` | No |
+| `resolve_linkedin_organization` | Look up a LinkedIn company page by its URL or vanity name and get the `mention` to paste into a LinkedIn post | No |
+| `search_linkedin_followers` | Search the people who follow a LinkedIn company page, by name or profile URL, and get the `mention` to paste into a LinkedIn post. Takes a LinkedIn account with `supportsLinkedInFollowerSearch: true` | No |
 
 ### Recurring posts
 
